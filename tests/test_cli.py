@@ -3,7 +3,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import httpx
 import pytest
@@ -15,7 +15,7 @@ from pchome.client import PChomeClient
 FIXTURES = Path(__file__).parent / "fixtures"
 
 
-def _capture(func, *args, **kwargs) -> tuple[int, Any]:
+def _capture(func: Callable[..., int], *args: object, **kwargs: object) -> tuple[int, Any]:
     """Call func capturing stdout; return (exit_code, parsed_json)."""
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):

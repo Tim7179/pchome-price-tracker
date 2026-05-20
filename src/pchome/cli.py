@@ -23,18 +23,18 @@ def _cmd_search(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int
     button_map = {b.id: b for b in buttons}
     for s in summaries:
         upsert_product(db, s)
-    results = [
-        {
+    results = []
+    for s in summaries:
+        btn = button_map.get(s.id)
+        results.append({
             "id": s.id,
             "name": s.name,
             "price": s.price,
             "category_id": s.category_id,
-            "sale_status": button_map[s.id].sale_status if s.id in button_map else None,
-            "button_type": button_map[s.id].button_type if s.id in button_map else None,
-            "is_pre_order_24h": button_map[s.id].is_pre_order_24h if s.id in button_map else None,
-        }
-        for s in summaries
-    ]
+            "sale_status": btn.sale_status if btn else None,
+            "button_type": btn.button_type if btn else None,
+            "is_pre_order_24h": btn.is_pre_order_24h if btn else None,
+        })
     print(json.dumps(results, ensure_ascii=False))
     return 0
 
