@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 from pchome.client import PChomeClient
 from pchome.db import (
     add_to_tracked,
+    get_history,
     record_snapshot_if_changed,
     upsert_product,
     upsert_product_stub,
@@ -87,7 +88,26 @@ def _cmd_track(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
 
 
 def _cmd_history(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
-    raise NotImplementedError
+    product = db.product.find_unique(where={"id": args.product_id})
+    if product is None:
+        print(json.dumps({"error": "product_not_found", "id": args.product_id}, ensure_ascii=False))
+        return 1
+    snapshots = get_history(db, args.product_id, args.limit)
+    print(json.dumps({
+        "product_id": args.product_id,
+        "name": product.name,
+        "snapshots": [
+            {
+                "price": s.price,
+                "origin_price": s.originPrice,
+                "stock_status": s.stockStatus,
+                "button_type": s.buttonType,
+                "captured_at": s.capturedAt.isoformat(),
+            }
+            for s in snapshots
+        ],
+    }, ensure_ascii=False))
+    return 0
 
 
 def main() -> int:
