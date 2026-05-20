@@ -13,12 +13,6 @@ class ProductSummary(BaseModel):
     price: int
 
 
-class _PriceField(BaseModel):
-    """Nested price model for ProductButton."""
-
-    p: int = Field(alias="P")
-
-
 class ProductButton(BaseModel):
     """Product button/availability info."""
 

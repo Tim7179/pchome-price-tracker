@@ -4,8 +4,6 @@ import time
 from typing import Any
 
 import httpx
-from httpx._client import UseClientDefault
-from httpx._types import AuthTypes
 
 _BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -13,14 +11,9 @@ _BROWSER_UA = (
     "Chrome/124.0.0.0 Safari/537.36"
 )
 
-_USE_CLIENT_DEFAULT: UseClientDefault = UseClientDefault()
-
 
 class PChomeClient(httpx.Client):
-    """httpx.Client with PChome-specific defaults.
-
-    Enforces a 1-second minimum interval between requests to be polite.
-    """
+    """httpx.Client subclass with browser UA and 1-second rate-limit."""
 
     def __init__(self, **kwargs: Any) -> None:
         headers: dict[str, str] = {"User-Agent": _BROWSER_UA}
@@ -35,8 +28,8 @@ class PChomeClient(httpx.Client):
         request: httpx.Request,
         *,
         stream: bool = False,
-        auth: AuthTypes | UseClientDefault | None = _USE_CLIENT_DEFAULT,
-        follow_redirects: bool | UseClientDefault = _USE_CLIENT_DEFAULT,
+        auth: Any = httpx.USE_CLIENT_DEFAULT,
+        follow_redirects: Any = httpx.USE_CLIENT_DEFAULT,
     ) -> httpx.Response:
         elapsed = time.monotonic() - self._last_request
         time.sleep(max(0.0, 1.0 - elapsed))

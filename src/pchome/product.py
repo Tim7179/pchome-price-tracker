@@ -13,15 +13,7 @@ _SPEC_FIELDS = "Id,Name,isPreOrder24h"
 
 
 def get_button(client: PChomeClient, ids: list[str]) -> list[ProductButton]:
-    """Fetch button/availability info for one or more product IDs.
-
-    Args:
-        client: Configured :class:`PChomeClient` instance.
-        ids: List of PChome product IDs.
-
-    Returns:
-        List of :class:`ProductButton`, one per ID.
-    """
+    """Batch-fetch button/availability info for the given product IDs."""
     response = client.get(
         _BUTTON_URL,
         params={"id": ",".join(ids), "fields": _BUTTON_FIELDS},
@@ -32,18 +24,7 @@ def get_button(client: PChomeClient, ids: list[str]) -> list[ProductButton]:
 
 
 def get_spec(client: PChomeClient, product_id: str) -> ProductSpec:
-    """Fetch spec/detail for a single product.
-
-    The endpoint returns JSONP wrapped in a try/catch block; this function
-    strips the wrapper and parses the inner JSON object.
-
-    Args:
-        client: Configured :class:`PChomeClient` instance.
-        product_id: PChome product ID (e.g. ``"DLAN5P-A90063TEY"``).
-
-    Returns:
-        Parsed :class:`ProductSpec`.
-    """
+    """Fetch spec for *product_id*, stripping the JSONP wrapper."""
     url = _SPEC_URL.format(product_id=product_id)
     response = client.get(
         url,

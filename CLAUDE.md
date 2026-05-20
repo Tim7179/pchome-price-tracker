@@ -25,6 +25,7 @@
 - **TDD red-commit-green**：先寫測試 → `git commit -m "test: ..."` 凍結 → 寫實作 → 不准改測試
 - **修改後**：跑 `uv run pytest`（單一測試優先）+ `uv run ruff check src/`
 - **DB schema 變動**：永遠走 `prisma migrate dev`；不要手動改 DB
+- **調查多個獨立模組時**：使用平行 subagent；依情境選擇合適 model（Haiku 做機械性任務、Sonnet 做整合/審查、Opus 做架構設計）
 
 # Repo etiquette
 
