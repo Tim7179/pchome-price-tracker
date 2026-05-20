@@ -1,0 +1,55 @@
+import argparse
+import contextlib
+import io
+import json
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+import respx
+from prisma import Prisma
+
+from pchome.client import PChomeClient
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _capture(func, *args, **kwargs) -> tuple[int, Any]:
+    """Call func capturing stdout; return (exit_code, parsed_json)."""
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = func(*args, **kwargs)
+    return rc, json.loads(buf.getvalue())
+
+
+@respx.mock
+def test_cmd_search_returns_products_and_upserts_db(db_client: Prisma) -> None:
+    """_cmd_search fetches search + button data, upserts DB, returns JSON list."""
+    from pchome.cli import _cmd_search
+
+    search_payload = json.loads((FIXTURES / "search_response.json").read_text())
+    button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    respx.get("https://ecshweb.pchome.com.tw/search/v3.3/all/results").mock(
+        return_value=httpx.Response(200, json=search_payload)
+    )
+    respx.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+        return_value=httpx.Response(200, json=button_payload)
+    )
+
+    args = argparse.Namespace(keyword="iPhone", page=1)
+    with PChomeClient() as http:
+        rc, data = _capture(_cmd_search, args, http, db_client)
+
+    assert rc == 0
+    assert isinstance(data, list)
+    assert len(data) == 2
+    assert data[0]["id"] == "DYAJ2X-1900J84C5"
+    assert data[0]["name"] == "iPhone 17 (256G)"
+    assert data[0]["price"] == 29900
+    assert data[0]["button_type"] == "buy"
+    assert "sale_status" in data[0]
+    assert "is_pre_order_24h" in data[0]
+    # DB: both products upserted
+    assert db_client.product.find_unique(where={"id": "DYAJ2X-1900J84C5"}) is not None
+    assert db_client.product.find_unique(where={"id": "DYAJ93-1900J84CH"}) is not None
