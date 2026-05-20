@@ -4,6 +4,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable
+from datetime import timezone
 
 from dotenv import load_dotenv
 
@@ -87,7 +88,7 @@ def _cmd_track(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
     return 0
 
 
-def _cmd_history(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
+def _cmd_history(args: argparse.Namespace, _http: PChomeClient, db: Prisma) -> int:
     product = db.product.find_unique(where={"id": args.product_id})
     if product is None:
         print(json.dumps({"error": "product_not_found", "id": args.product_id}, ensure_ascii=False))
@@ -102,7 +103,7 @@ def _cmd_history(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> in
                 "origin_price": s.originPrice,
                 "stock_status": s.stockStatus,
                 "button_type": s.buttonType,
-                "captured_at": s.capturedAt.isoformat(),
+                "captured_at": s.capturedAt.replace(tzinfo=timezone.utc).isoformat(),
             }
             for s in snapshots
         ],
