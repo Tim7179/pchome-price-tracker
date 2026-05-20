@@ -4,44 +4,13 @@ These tests run against the real test database (pchome_test).
 They are written TDD-style: they will FAIL until db.py is implemented.
 """
 
-import os
-
 import httpx
 import pytest
 import respx
-from dotenv import load_dotenv
 from prisma import Prisma
 
 from pchome.db import add_to_tracked, list_tracked, record_snapshot_if_changed, upsert_product
 from pchome.models import ProductButton, ProductSummary
-
-# Load .env so TEST_DATABASE_URL is available
-load_dotenv()
-
-
-@pytest.fixture
-def db_client():
-    """Connect to test DB, truncate all tables, yield client, disconnect."""
-    test_url = os.environ.get("TEST_DATABASE_URL")
-    assert test_url, "TEST_DATABASE_URL must be set in .env"
-
-    # Point Prisma at the test database
-    os.environ["DATABASE_URL"] = test_url
-
-    client = Prisma()
-    client.connect()
-
-    # Truncate in FK-safe order (children before parents)
-    client.execute_raw('TRUNCATE TABLE "PriceAlert" CASCADE')
-    client.execute_raw('TRUNCATE TABLE "PriceSnapshot" CASCADE')
-    client.execute_raw('TRUNCATE TABLE "TrackedProduct" CASCADE')
-    client.execute_raw('TRUNCATE TABLE "UpcomingProduct" CASCADE')
-    client.execute_raw('TRUNCATE TABLE "Product" CASCADE')
-    client.execute_raw('TRUNCATE TABLE "CrawlLog" CASCADE')
-
-    yield client
-
-    client.disconnect()
 
 
 def test_upsert_product_creates_and_updates(db_client: Prisma) -> None:
