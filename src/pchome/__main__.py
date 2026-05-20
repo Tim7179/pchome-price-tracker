@@ -1,14 +1,12 @@
-"""CLI entry point: `uv run python -m pchome <subcommand>`.
-
-Wired to `pchome.pipeline.main()` in Phase 3.
-"""
+"""CLI entry point: `uv run pchome <subcommand>`."""
 
 import sys
 
+from pchome.cli import main as _cli_main
+
 
 def main() -> int:
-    print("pchome-scraper CLI — implemented in Phase 3", file=sys.stderr)
-    return 1
+    return _cli_main()
 
 
 if __name__ == "__main__":
