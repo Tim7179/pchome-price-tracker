@@ -23,6 +23,7 @@ class ProductButton(BaseModel):
     button_type: str = Field(alias="ButtonType")
     sale_status: int = Field(alias="SaleStatus")
     price: int = 0
+    origin_price: int = 0
     qty: int = Field(alias="Qty")
     is_pre_order_24h: bool = Field(alias="isPreOrder24h")
 
@@ -34,6 +35,7 @@ class ProductButton(BaseModel):
             if isinstance(raw_price, dict):
                 data = dict(data)
                 data["price"] = raw_price.get("P", 0)
+                data["origin_price"] = raw_price.get("M", 0)
         return data
 
 

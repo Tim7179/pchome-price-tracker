@@ -31,12 +31,14 @@ def record_snapshot_if_changed(client: Prisma, button: ProductButton) -> bool:
         and latest.price == button.price
         and latest.stockStatus == button.sale_status
     ):
+        # Touch product to advance lastSeenAt (@updatedAt fires on any update)
+        client.product.update(where={"id": button.id}, data={})
         return False
     client.pricesnapshot.create(
         data={
             "productId": button.id,
             "price": button.price,
-            "originPrice": button.price,
+            "originPrice": button.origin_price,
             "stockStatus": button.sale_status,
             "buttonType": button.button_type,
         }

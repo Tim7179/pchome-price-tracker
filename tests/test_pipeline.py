@@ -6,7 +6,9 @@ They are written TDD-style: they will FAIL until db.py is implemented.
 
 import os
 
+import httpx
 import pytest
+import respx
 from dotenv import load_dotenv
 from prisma import Prisma
 
@@ -119,3 +121,45 @@ def test_add_to_tracked_and_list(db_client: Prisma) -> None:
     add_to_tracked(db_client, "TEST03-XXXXXXXXXX", note="watch this")
     tracked = list_tracked(db_client)
     assert "TEST03-XXXXXXXXXX" in tracked
+
+
+def test_refresh_tracked_writes_snapshot_and_crawllog(db_client: Prisma) -> None:
+    """refresh_tracked() fetches buttons for tracked products and writes snapshots + CrawlLog."""
+    from unittest.mock import MagicMock, patch
+
+    from pchome.models import ProductButton
+    from pchome.pipeline import refresh_tracked
+
+    # Seed: product + tracked entry
+    summary = ProductSummary(Id="TEST04-XXXXXXXXXX", name="Refresh Test", price=7000)
+    upsert_product(db_client, summary)
+    add_to_tracked(db_client, "TEST04-XXXXXXXXXX")
+
+    # Build a fake ProductButton that get_button would return
+    fake_button = ProductButton(
+        **{
+            "Id": "TEST04-XXXXXXXXXX",
+            "ButtonType": "buy",
+            "SaleStatus": 1,
+            "Price": {"P": 7000, "M": 7500},
+            "Qty": 5,
+            "isPreOrder24h": False,
+        }
+    )
+
+    # Patch get_button so no real HTTP request is made
+    with patch("pchome.pipeline.get_button", return_value=[fake_button]):
+        # refresh_tracked opens its own DB connection using DATABASE_URL env var
+        # which was set to TEST_DATABASE_URL by the db_client fixture
+        refresh_tracked()
+
+    # Assert snapshot written
+    count = db_client.pricesnapshot.count(where={"productId": "TEST04-XXXXXXXXXX"})
+    assert count == 1
+
+    # Assert CrawlLog written with finishedAt set
+    log = db_client.crawllog.find_first(order={"startedAt": "desc"})
+    assert log is not None
+    assert log.finishedAt is not None
+    assert log.successCount == 1
+    assert log.errorCount == 0

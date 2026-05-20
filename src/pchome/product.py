@@ -32,7 +32,7 @@ def get_spec(client: PChomeClient, product_id: str) -> ProductSpec:
     )
     response.raise_for_status()
     text = response.text
-    match = re.search(r"jsonpcb_spec\((.+)\)\}catch", text)
+    match = re.search(r"jsonpcb_spec\((.+?)\)\s*\}\s*catch", text, re.DOTALL)
     if match is None:
         raise ValueError(f"Unexpected JSONP response for product {product_id!r}: {text[:200]}")
     data: dict[str, object] = json.loads(match.group(1))
