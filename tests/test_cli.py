@@ -55,3 +55,30 @@ def test_cmd_search_returns_products_and_upserts_db(db_client: Prisma) -> None:
     # DB: both products upserted
     assert db_client.product.find_unique(where={"id": "DYAJ2X-1900J84C5"}) is not None
     assert db_client.product.find_unique(where={"id": "DYAJ93-1900J84CH"}) is not None
+
+
+def test_cmd_product_records_snapshots(db_client: Prisma) -> None:
+    """_cmd_product fetches button data and writes PriceSnapshot to DB."""
+    from pchome.cli import _cmd_product
+    from pchome.db import upsert_product
+    from pchome.models import ProductSummary
+
+    upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
+
+    button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
+        mock_router.route(host="localhost").pass_through()
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+            return_value=httpx.Response(200, json=button_payload[:1])
+        )
+        args = argparse.Namespace(ids=["DYAJ2X-1900J84C5"])
+        with PChomeClient() as http:
+            rc, data = _capture(_cmd_product, args, http, db_client)
+
+    assert rc == 0
+    assert isinstance(data, list)
+    assert len(data) == 1
+    assert data[0]["id"] == "DYAJ2X-1900J84C5"
+    assert data[0]["snapshot_written"] is True
+    assert data[0]["price"] == 29900
+    assert db_client.pricesnapshot.count(where={"productId": "DYAJ2X-1900J84C5"}) == 1
