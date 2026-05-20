@@ -1,0 +1,24 @@
+[
+  {
+    "Id": "DYAJ2X-1900J84C5",
+    "ButtonType": "buy",
+    "SaleStatus": 1,
+    "Price": {
+      "P": 29900,
+      "M": 29900
+    },
+    "Qty": 100,
+    "isPreOrder24h": false
+  },
+  {
+    "Id": "DYAJ93-1900J84CH",
+    "ButtonType": "buy",
+    "SaleStatus": 1,
+    "Price": {
+      "P": 32490,
+      "M": 32490
+    },
+    "Qty": 50,
+    "isPreOrder24h": false
+  }
+]

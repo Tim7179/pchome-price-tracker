@@ -1,0 +1,47 @@
+{
+  "QTime": 5,
+  "totalRows": 200,
+  "totalPage": 10,
+  "range": {},
+  "cateName": "",
+  "q": "iPhone",
+  "subq": "",
+  "token": [],
+  "isMust": 1,
+  "prods": [
+    {
+      "Id": "DYAJ2X-1900J84C5",
+      "cateId": "DYAJ2X",
+      "picS": "/items/DYAJ2X1900J84C5/000001_1761212935.jpg",
+      "picB": "/items/DYAJ2X1900J84C5/000001_1761212935.jpg",
+      "name": "iPhone 17 (256G)",
+      "describe": "Apple iPhone 17 (256G)",
+      "price": 29900,
+      "originPrice": 29900,
+      "author": "",
+      "brand": "",
+      "publishDate": "",
+      "isPChome": 1,
+      "isNC17": 0,
+      "couponActid": [],
+      "BU": "ec"
+    },
+    {
+      "Id": "DYAJ93-1900J84CH",
+      "cateId": "DYAJ93",
+      "picS": "/items/DYAJ931900J84CH/000001_1761212936.jpg",
+      "picB": "/items/DYAJ931900J84CH/000001_1761212936.jpg",
+      "name": "iPhone 17 Plus (256G)",
+      "describe": "Apple iPhone 17 Plus (256G)",
+      "price": 32490,
+      "originPrice": 32490,
+      "author": "",
+      "brand": "",
+      "publishDate": "",
+      "isPChome": 1,
+      "isNC17": 0,
+      "couponActid": [],
+      "BU": "ec"
+    }
+  ]
+}
