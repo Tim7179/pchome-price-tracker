@@ -1,0 +1,100 @@
+"""CLI subcommands for pchome-scraper. Each outputs JSON to stdout."""
+
+import argparse
+import json
+import sys
+from collections.abc import Callable
+
+from dotenv import load_dotenv
+
+from pchome.client import PChomeClient
+from pchome.db import upsert_product
+from pchome.product import get_button
+from pchome.search import search as _search
+from prisma import Prisma
+
+_CmdFn = Callable[[argparse.Namespace, PChomeClient, Prisma], int]
+
+
+def _cmd_search(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
+    summaries = _search(http, args.keyword, args.page)
+    ids = [s.id for s in summaries]
+    buttons = get_button(http, ids)
+    button_map = {b.id: b for b in buttons}
+    for s in summaries:
+        upsert_product(db, s)
+    results = [
+        {
+            "id": s.id,
+            "name": s.name,
+            "price": s.price,
+            "category_id": s.category_id,
+            "sale_status": button_map[s.id].sale_status if s.id in button_map else None,
+            "button_type": button_map[s.id].button_type if s.id in button_map else None,
+            "is_pre_order_24h": button_map[s.id].is_pre_order_24h if s.id in button_map else None,
+        }
+        for s in summaries
+    ]
+    print(json.dumps(results, ensure_ascii=False))
+    return 0
+
+
+def _cmd_product(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
+    raise NotImplementedError
+
+
+def _cmd_track(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
+    raise NotImplementedError
+
+
+def _cmd_history(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
+    raise NotImplementedError
+
+
+def main() -> int:
+    load_dotenv()
+    parser = argparse.ArgumentParser(prog="pchome", description="PChome 24h scraper CLI")
+    sub = parser.add_subparsers(dest="command")
+
+    p_search = sub.add_parser("search", help="Search PChome products")
+    p_search.add_argument("keyword", help="Search keyword")
+    p_search.add_argument("--page", type=int, default=1)
+    p_search.set_defaults(func=_cmd_search)
+
+    p_product = sub.add_parser("product", help="Fetch button data for product IDs")
+    p_product.add_argument("ids", nargs="+", help="One or more product IDs")
+    p_product.set_defaults(func=_cmd_product)
+
+    p_track = sub.add_parser("track", help="Add product to tracking list")
+    p_track.add_argument("product_id", help="Product ID")
+    p_track.add_argument("--note", default="", help="Optional note")
+    p_track.set_defaults(func=_cmd_track)
+
+    p_history = sub.add_parser("history", help="Show price history")
+    p_history.add_argument("product_id", help="Product ID")
+    p_history.add_argument("--limit", type=int, default=20)
+    p_history.set_defaults(func=_cmd_history)
+
+    args = parser.parse_args()
+    if args.command is None:
+        parser.print_help(sys.stderr)
+        return 1
+
+    db = Prisma()
+    try:
+        db.connect()
+    except Exception as e:
+        print(json.dumps({"error": "db_unavailable"}, ensure_ascii=False))
+        print(str(e), file=sys.stderr)
+        return 1
+
+    try:
+        func: _CmdFn = args.func
+        with PChomeClient() as http:
+            return func(args, http, db)
+    except Exception as e:
+        print(json.dumps({"error": "unexpected", "message": str(e)}, ensure_ascii=False))
+        print(str(e), file=sys.stderr)
+        return 1
+    finally:
+        db.disconnect()
