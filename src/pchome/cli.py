@@ -8,7 +8,12 @@ from collections.abc import Callable
 from dotenv import load_dotenv
 
 from pchome.client import PChomeClient
-from pchome.db import record_snapshot_if_changed, upsert_product
+from pchome.db import (
+    add_to_tracked,
+    record_snapshot_if_changed,
+    upsert_product,
+    upsert_product_stub,
+)
 from pchome.product import get_button
 from pchome.search import search as _search
 from prisma import Prisma
@@ -59,7 +64,26 @@ def _cmd_product(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> in
 
 
 def _cmd_track(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
-    raise NotImplementedError
+    buttons = get_button(http, [args.product_id])
+    if not buttons:
+        print(json.dumps({"error": "product_not_found", "id": args.product_id}, ensure_ascii=False))
+        return 1
+    button = buttons[0]
+    product = db.product.find_unique(where={"id": args.product_id})
+    auto_fetched = False
+    if product is None:
+        upsert_product_stub(db, args.product_id)
+        auto_fetched = True
+    record_snapshot_if_changed(db, button)
+    add_to_tracked(db, args.product_id, args.note)
+    product = db.product.find_unique(where={"id": args.product_id})
+    print(json.dumps({
+        "product_id": args.product_id,
+        "name": product.name if product else args.product_id,
+        "auto_fetched": auto_fetched,
+        "note": args.note,
+    }, ensure_ascii=False))
+    return 0
 
 
 def _cmd_history(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
