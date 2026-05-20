@@ -197,6 +197,7 @@ def test_get_history_returns_snapshots_desc(db_client: Prisma) -> None:
     assert len(results) == 2
     assert hasattr(results[0], "capturedAt")
     assert hasattr(results[0], "stockStatus")
+    assert results[0].capturedAt >= results[1].capturedAt
 
 
 def test_get_history_empty_for_unknown_product(db_client: Prisma) -> None:
