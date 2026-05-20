@@ -82,3 +82,68 @@ def test_cmd_product_records_snapshots(db_client: Prisma) -> None:
     assert data[0]["snapshot_written"] is True
     assert data[0]["price"] == 29900
     assert db_client.pricesnapshot.count(where={"productId": "DYAJ2X-1900J84C5"}) == 1
+
+
+def test_cmd_track_new_product_auto_fetches(db_client: Prisma) -> None:
+    """_cmd_track creates stub Product + snapshot when product not in DB."""
+    from pchome.cli import _cmd_track
+
+    button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
+        mock_router.route(host="localhost").pass_through()
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+            return_value=httpx.Response(200, json=button_payload[:1])
+        )
+        args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", note="test note")
+        with PChomeClient() as http:
+            rc, data = _capture(_cmd_track, args, http, db_client)
+
+    assert rc == 0
+    assert data["product_id"] == "DYAJ2X-1900J84C5"
+    assert data["auto_fetched"] is True
+    assert data["name"] == "DYAJ2X-1900J84C5"  # placeholder
+    assert data["note"] == "test note"
+    assert db_client.pricesnapshot.count(where={"productId": "DYAJ2X-1900J84C5"}) >= 1
+    assert db_client.trackedproduct.find_unique(where={"productId": "DYAJ2X-1900J84C5"}) is not None
+
+
+def test_cmd_track_existing_product_still_snapshots(db_client: Prisma) -> None:
+    """_cmd_track writes snapshot even when product already exists in DB."""
+    from pchome.cli import _cmd_track
+    from pchome.db import upsert_product
+    from pchome.models import ProductSummary
+
+    upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
+
+    button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
+        mock_router.route(host="localhost").pass_through()
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+            return_value=httpx.Response(200, json=button_payload[:1])
+        )
+        args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", note="")
+        with PChomeClient() as http:
+            rc, data = _capture(_cmd_track, args, http, db_client)
+
+    assert rc == 0
+    assert data["auto_fetched"] is False
+    assert data["name"] == "iPhone 17"
+    assert db_client.pricesnapshot.count(where={"productId": "DYAJ2X-1900J84C5"}) >= 1
+
+
+def test_cmd_track_not_found_returns_error(db_client: Prisma) -> None:
+    """_cmd_track returns product_not_found when API returns empty list."""
+    from pchome.cli import _cmd_track
+
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
+        mock_router.route(host="localhost").pass_through()
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+            return_value=httpx.Response(200, json=[])
+        )
+        args = argparse.Namespace(product_id="INVALID-XXXXXXXXXX", note="")
+        with PChomeClient() as http:
+            rc, data = _capture(_cmd_track, args, http, db_client)
+
+    assert rc == 1
+    assert data["error"] == "product_not_found"
+    assert data["id"] == "INVALID-XXXXXXXXXX"
