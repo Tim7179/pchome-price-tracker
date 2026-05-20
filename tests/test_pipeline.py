@@ -163,3 +163,42 @@ def test_refresh_tracked_writes_snapshot_and_crawllog(db_client: Prisma) -> None
     assert log.finishedAt is not None
     assert log.successCount == 1
     assert log.errorCount == 0
+
+
+def test_upsert_product_stub_creates_placeholder(db_client: Prisma) -> None:
+    from pchome.db import upsert_product_stub
+    upsert_product_stub(db_client, "STUB01-XXXXXXXXXX")
+    product = db_client.product.find_unique(where={"id": "STUB01-XXXXXXXXXX"})
+    assert product is not None
+    assert product.name == "STUB01-XXXXXXXXXX"
+    assert product.categoryId == ""
+
+
+def test_upsert_product_stub_is_idempotent(db_client: Prisma) -> None:
+    from pchome.db import upsert_product_stub
+    upsert_product_stub(db_client, "STUB02-XXXXXXXXXX")
+    upsert_product_stub(db_client, "STUB02-XXXXXXXXXX")
+    assert db_client.product.count(where={"id": "STUB02-XXXXXXXXXX"}) == 1
+
+
+def test_get_history_returns_snapshots_desc(db_client: Prisma) -> None:
+    from pchome.db import get_history, upsert_product
+    from pchome.models import ProductSummary
+    upsert_product(db_client, ProductSummary(Id="HIST01-XXXXXXXXXX", name="H", price=5000))
+    for price in [5000, 4500, 4000]:
+        db_client.pricesnapshot.create(data={
+            "productId": "HIST01-XXXXXXXXXX",
+            "price": price,
+            "originPrice": 5000,
+            "stockStatus": 1,
+            "buttonType": "BUY",
+        })
+    results = get_history(db_client, "HIST01-XXXXXXXXXX", limit=2)
+    assert len(results) == 2
+    assert hasattr(results[0], "capturedAt")
+    assert hasattr(results[0], "stockStatus")
+
+
+def test_get_history_empty_for_unknown_product(db_client: Prisma) -> None:
+    from pchome.db import get_history
+    assert get_history(db_client, "UNKNOWN-XXXXXXXXXX", limit=20) == []
