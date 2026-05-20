@@ -9,17 +9,19 @@ def upsert_product(client: Prisma, summary: ProductSummary) -> None:
     client.product.upsert(
         where={"id": summary.id},
         data={
-            "create": {"id": summary.id, "name": summary.name, "categoryId": "", "picUrl": ""},
-            "update": {"name": summary.name},
+            "create": {
+                "id": summary.id,
+                "name": summary.name,
+                "categoryId": summary.category_id,
+                "picUrl": "",
+            },
+            "update": {"name": summary.name, "categoryId": summary.category_id},
         },
     )
 
 
 def record_snapshot_if_changed(client: Prisma, button: ProductButton) -> bool:
-    """Write PriceSnapshot only if price or stockStatus changed from last snapshot.
-
-    Returns True if written, False if unchanged (change-on-write).
-    """
+    """Write PriceSnapshot only when price or stockStatus changed; return True if written."""
     latest = client.pricesnapshot.find_first(
         where={"productId": button.id},
         order={"capturedAt": "desc"},

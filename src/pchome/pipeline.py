@@ -11,12 +11,12 @@ def refresh_tracked() -> None:
     db = Prisma()
     db.connect()
     try:
-        http = PChomeClient()
         ids = list_tracked(db)
         if not ids:
             return
-        buttons = get_button(http, ids)
-        for button in buttons:
-            record_snapshot_if_changed(db, button)
+        with PChomeClient() as http:
+            buttons = get_button(http, ids)
+            for button in buttons:
+                record_snapshot_if_changed(db, button)
     finally:
         db.disconnect()

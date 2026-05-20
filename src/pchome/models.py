@@ -11,6 +11,7 @@ class ProductSummary(BaseModel):
     id: str = Field(alias="Id")
     name: str
     price: int
+    category_id: str = Field(alias="cateId", default="")
 
 
 class ProductButton(BaseModel):
