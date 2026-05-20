@@ -4,7 +4,7 @@ import argparse
 import json
 import sys
 from collections.abc import Callable
-from datetime import timezone
+from datetime import UTC
 
 from dotenv import load_dotenv
 
@@ -103,7 +103,7 @@ def _cmd_history(args: argparse.Namespace, _http: PChomeClient, db: Prisma) -> i
                 "origin_price": s.originPrice,
                 "stock_status": s.stockStatus,
                 "button_type": s.buttonType,
-                "captured_at": s.capturedAt.replace(tzinfo=timezone.utc).isoformat(),
+                "captured_at": s.capturedAt.replace(tzinfo=UTC).isoformat(),
             }
             for s in snapshots
         ],
