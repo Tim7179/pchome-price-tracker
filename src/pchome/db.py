@@ -1,7 +1,12 @@
 """Database layer: sync CRUD helpers using prisma-client-py."""
 
+from typing import TYPE_CHECKING
+
 from pchome.models import ProductButton, ProductSummary
 from prisma import Prisma
+
+if TYPE_CHECKING:
+    from prisma.models import PriceSnapshot
 
 
 def upsert_product(client: Prisma, summary: ProductSummary) -> None:
@@ -61,3 +66,23 @@ def list_tracked(client: Prisma) -> list[str]:
     """Return product IDs of all enabled TrackedProducts."""
     rows = client.trackedproduct.find_many(where={"enabled": True})
     return [r.productId for r in rows]
+
+
+def upsert_product_stub(client: Prisma, product_id: str) -> None:
+    """Create a minimal Product row using the ID as a placeholder name."""
+    client.product.upsert(
+        where={"id": product_id},
+        data={
+            "create": {"id": product_id, "name": product_id, "categoryId": ""},
+            "update": {},
+        },
+    )
+
+
+def get_history(client: Prisma, product_id: str, limit: int = 20) -> "list[PriceSnapshot]":
+    """Return PriceSnapshots for product_id ordered newest-first, up to limit."""
+    return client.pricesnapshot.find_many(
+        where={"productId": product_id},
+        order={"capturedAt": "desc"},
+        take=limit,
+    )
