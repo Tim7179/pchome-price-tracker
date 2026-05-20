@@ -8,11 +8,27 @@
     "email": "loki@winlab.tw"
   },
   "homepage": "https://github.com/loki/pchome-scraper",
-  "keywords": [
-    "pchome",
-    "scraper",
-    "price-tracking",
-    "e-commerce",
-    "taiwan"
+  "keywords": ["pchome", "scraper", "price-tracking", "e-commerce", "taiwan"],
+  "commands": [
+    {
+      "name": "pchome-search",
+      "description": "Search PChome 24h products and show results with stock status",
+      "file": "commands/pchome-search.md"
+    },
+    {
+      "name": "pchome-product",
+      "description": "Fetch current button data for product IDs and record price snapshots",
+      "file": "commands/pchome-product.md"
+    },
+    {
+      "name": "pchome-track",
+      "description": "Add a product to the price tracking list",
+      "file": "commands/pchome-track.md"
+    },
+    {
+      "name": "pchome-history",
+      "description": "Show price history for a tracked product",
+      "file": "commands/pchome-history.md"
+    }
   ]
 }
