@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# uv
+uv.lock
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Prisma
+prisma/migrations/dev/
+prisma-client-py/
+
+# Database dumps (but not committed init scripts)
+/*.sql
+/dumps/*.sql
+*.dump
+*.db
+*.db-journal
+
+# Docker
+.docker/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# Claude Code
+.claude/.cache/
+.claude/sessions/
+
+# Logs
+*.log
+logs/
+
+# Local data
+data/
+crawl-output/
