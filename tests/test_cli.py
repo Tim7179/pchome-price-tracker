@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 from typing import Any, Callable
+from unittest.mock import patch
 
 import httpx
 import pytest
@@ -207,3 +208,54 @@ def test_cmd_history_product_not_found(db_client: Prisma) -> None:
     assert rc == 1
     assert data["error"] == "product_not_found"
     assert data["id"] == "NOTHERE-XXXXXXXXXX"
+
+
+def test_cmd_product_with_unseen_product_id(db_client: Prisma) -> None:
+    """_cmd_product auto-stubs the Product row even when ID was never search'd."""
+    from pchome.cli import _cmd_product
+
+    button_payload = [
+        {
+            "Id": "UNSEEN-XXXXXXXXXX",
+            "ButtonType": "buy",
+            "SaleStatus": 1,
+            "Price": {"P": 5000, "M": 5500},
+            "Qty": 3,
+            "isPreOrder24h": False,
+        }
+    ]
+
+    with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
+        mock_router.route(host="localhost").pass_through()
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+            return_value=httpx.Response(200, json=button_payload)
+        )
+
+        args = argparse.Namespace(ids=["UNSEEN-XXXXXXXXXX"])
+        with PChomeClient() as http:
+            rc, data = _capture(_cmd_product, args, http, db_client)
+
+    assert rc == 0
+    assert isinstance(data, list)
+    assert data[0]["id"] == "UNSEEN-XXXXXXXXXX"
+    assert data[0]["price"] == 5000
+    # Product row was auto-stubbed so FK constraint is satisfied
+    product = db_client.product.find_unique(where={"id": "UNSEEN-XXXXXXXXXX"})
+    assert product is not None
+
+
+def test_cmd_product_propagates_http_error(db_client: Prisma) -> None:
+    """_cmd_product propagates httpx.HTTPStatusError so main() can emit http_error JSON."""
+    from pchome.cli import _cmd_product
+
+    fake_request = httpx.Request("GET", "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button")
+    fake_response = httpx.Response(500, request=fake_request)
+
+    with patch(
+        "pchome.cli.get_button",
+        side_effect=httpx.HTTPStatusError("500 Server Error", request=fake_request, response=fake_response),
+    ):
+        args = argparse.Namespace(ids=["DYAJ7L-A900GO2W2"])
+        with PChomeClient() as http:
+            with pytest.raises(httpx.HTTPStatusError):
+                _cmd_product(args, http, db_client)

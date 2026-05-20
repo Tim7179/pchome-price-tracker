@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from datetime import UTC
 
+import httpx
 from dotenv import load_dotenv
 
 from pchome.client import PChomeClient
@@ -50,6 +51,7 @@ def _cmd_product(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> in
     buttons = get_button(http, args.ids)
     results = []
     for btn in buttons:
+        upsert_product_stub(db, btn.id)  # ensure Product row exists for FK
         written = record_snapshot_if_changed(db, btn)
         results.append({
             "id": btn.id,
@@ -103,7 +105,7 @@ def _cmd_history(args: argparse.Namespace, _http: PChomeClient, db: Prisma) -> i
                 "origin_price": s.originPrice,
                 "stock_status": s.stockStatus,
                 "button_type": s.buttonType,
-                "captured_at": s.capturedAt.replace(tzinfo=UTC).isoformat(),
+                "captured_at": s.capturedAt.astimezone(UTC).isoformat(),
             }
             for s in snapshots
         ],
@@ -152,6 +154,11 @@ def main() -> int:
         func: _CmdFn = args.func
         with PChomeClient() as http:
             return func(args, http, db)
+    except httpx.HTTPStatusError as e:
+        payload = {"error": "http_error", "status": e.response.status_code}
+        print(json.dumps(payload, ensure_ascii=False))
+        print(str(e), file=sys.stderr)
+        return 1
     except Exception as e:
         print(json.dumps({"error": "unexpected", "message": str(e)}, ensure_ascii=False))
         print(str(e), file=sys.stderr)
