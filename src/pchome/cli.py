@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dotenv import load_dotenv
 
 from pchome.client import PChomeClient
-from pchome.db import upsert_product
+from pchome.db import record_snapshot_if_changed, upsert_product
 from pchome.product import get_button
 from pchome.search import search as _search
 from prisma import Prisma
@@ -40,7 +40,22 @@ def _cmd_search(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int
 
 
 def _cmd_product(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
-    raise NotImplementedError
+    buttons = get_button(http, args.ids)
+    results = []
+    for btn in buttons:
+        written = record_snapshot_if_changed(db, btn)
+        results.append({
+            "id": btn.id,
+            "price": btn.price,
+            "origin_price": btn.origin_price,
+            "sale_status": btn.sale_status,
+            "button_type": btn.button_type,
+            "qty": btn.qty,
+            "is_pre_order_24h": btn.is_pre_order_24h,
+            "snapshot_written": written,
+        })
+    print(json.dumps(results, ensure_ascii=False))
+    return 0
 
 
 def _cmd_track(args: argparse.Namespace, http: PChomeClient, db: Prisma) -> int:
