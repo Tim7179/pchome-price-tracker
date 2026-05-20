@@ -147,3 +147,63 @@ def test_cmd_track_not_found_returns_error(db_client: Prisma) -> None:
     assert rc == 1
     assert data["error"] == "product_not_found"
     assert data["id"] == "INVALID-XXXXXXXXXX"
+
+
+def test_cmd_history_returns_snapshots(db_client: Prisma) -> None:
+    """_cmd_history returns snapshot time series for a known product."""
+    from pchome.cli import _cmd_history
+    from pchome.db import upsert_product
+    from pchome.models import ProductSummary
+
+    upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
+    db_client.pricesnapshot.create(data={
+        "productId": "DYAJ2X-1900J84C5",
+        "price": 29900,
+        "originPrice": 29900,
+        "stockStatus": 1,
+        "buttonType": "buy",
+    })
+
+    args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", limit=20)
+    with PChomeClient() as http:
+        rc, data = _capture(_cmd_history, args, http, db_client)
+
+    assert rc == 0
+    assert data["product_id"] == "DYAJ2X-1900J84C5"
+    assert data["name"] == "iPhone 17"
+    assert len(data["snapshots"]) == 1
+    snap = data["snapshots"][0]
+    assert snap["price"] == 29900
+    assert snap["origin_price"] == 29900
+    assert snap["stock_status"] == 1
+    assert snap["button_type"] == "buy"
+    assert "captured_at" in snap
+
+
+def test_cmd_history_empty_returns_empty_list(db_client: Prisma) -> None:
+    """_cmd_history returns empty snapshots list when none recorded."""
+    from pchome.cli import _cmd_history
+    from pchome.db import upsert_product
+    from pchome.models import ProductSummary
+
+    upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
+
+    args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", limit=20)
+    with PChomeClient() as http:
+        rc, data = _capture(_cmd_history, args, http, db_client)
+
+    assert rc == 0
+    assert data["snapshots"] == []
+
+
+def test_cmd_history_product_not_found(db_client: Prisma) -> None:
+    """_cmd_history returns product_not_found when product not in DB."""
+    from pchome.cli import _cmd_history
+
+    args = argparse.Namespace(product_id="NOTHERE-XXXXXXXXXX", limit=20)
+    with PChomeClient() as http:
+        rc, data = _capture(_cmd_history, args, http, db_client)
+
+    assert rc == 1
+    assert data["error"] == "product_not_found"
+    assert data["id"] == "NOTHERE-XXXXXXXXXX"
