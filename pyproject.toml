@@ -1,5 +1,5 @@
 [project]
-name = "pchome-scraper"
+name = "pchome-price-tracker"
 version = "0.1.0"
 description = "PChome 24h shopping data scraper with PostgreSQL-backed price history"
 readme = "README.md"

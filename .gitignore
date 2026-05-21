@@ -43,6 +43,7 @@ prisma-client-py/
 # Claude Code
 .claude/.cache/
 .claude/sessions/
+.claude/worktrees/
 
 # Internal planning docs
 docs/superpowers/

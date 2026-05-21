@@ -1,4 +1,4 @@
-# pchome-scraper
+# pchome-price-tracker
 
 ![CI](https://github.com/Tim7179/pchome-price-tracker/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
