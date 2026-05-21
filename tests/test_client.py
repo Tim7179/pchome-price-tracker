@@ -33,11 +33,11 @@ def test_search_returns_product_summaries():
 def test_get_button_returns_product_buttons():
     """get_button() batch-queries button data and returns ProductButton list."""
     payload = json.loads((FIXTURES / "button_response.json").read_text())
-    respx.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+    respx.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
         return_value=httpx.Response(200, json=payload)
     )
     client = PChomeClient()
-    ids = [payload[0]["Id"], payload[1]["Id"]]
+    ids = [k.removesuffix("-000") for k in payload.keys()]
     results = get_button(client, ids)
     assert len(results) == 2
     assert all(isinstance(r, ProductButton) for r in results)

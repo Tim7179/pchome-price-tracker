@@ -36,7 +36,7 @@ def test_cmd_search_returns_products_and_upserts_db(db_client: Prisma) -> None:
         mock_router.get("https://ecshweb.pchome.com.tw/search/v3.3/all/results").mock(
             return_value=httpx.Response(200, json=search_payload)
         )
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
             return_value=httpx.Response(200, json=button_payload)
         )
 
@@ -50,7 +50,7 @@ def test_cmd_search_returns_products_and_upserts_db(db_client: Prisma) -> None:
     assert data[0]["id"] == "DYAJ2X-1900J84C5"
     assert data[0]["name"] == "iPhone 17 (256G)"
     assert data[0]["price"] == 29900
-    assert data[0]["button_type"] == "buy"
+    assert data[0]["button_type"] == ""
     assert "sale_status" in data[0]
     assert "is_pre_order_24h" in data[0]
     # DB: both products upserted
@@ -67,10 +67,11 @@ def test_cmd_product_records_snapshots(db_client: Prisma) -> None:
     upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
 
     button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    single_payload = {"DYAJ2X-1900J84C5-000": button_payload["DYAJ2X-1900J84C5-000"]}
     with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
         mock_router.route(host="localhost").pass_through()
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
-            return_value=httpx.Response(200, json=button_payload[:1])
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
+            return_value=httpx.Response(200, json=single_payload)
         )
         args = argparse.Namespace(ids=["DYAJ2X-1900J84C5"])
         with PChomeClient() as http:
@@ -90,10 +91,11 @@ def test_cmd_track_new_product_auto_fetches(db_client: Prisma) -> None:
     from pchome.cli import _cmd_track
 
     button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    single_payload = {"DYAJ2X-1900J84C5-000": button_payload["DYAJ2X-1900J84C5-000"]}
     with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
         mock_router.route(host="localhost").pass_through()
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
-            return_value=httpx.Response(200, json=button_payload[:1])
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
+            return_value=httpx.Response(200, json=single_payload)
         )
         args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", note="test note")
         with PChomeClient() as http:
@@ -117,10 +119,11 @@ def test_cmd_track_existing_product_still_snapshots(db_client: Prisma) -> None:
     upsert_product(db_client, ProductSummary(Id="DYAJ2X-1900J84C5", name="iPhone 17", price=29900))
 
     button_payload = json.loads((FIXTURES / "button_response.json").read_text())
+    single_payload = {"DYAJ2X-1900J84C5-000": button_payload["DYAJ2X-1900J84C5-000"]}
     with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
         mock_router.route(host="localhost").pass_through()
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
-            return_value=httpx.Response(200, json=button_payload[:1])
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
+            return_value=httpx.Response(200, json=single_payload)
         )
         args = argparse.Namespace(product_id="DYAJ2X-1900J84C5", note="")
         with PChomeClient() as http:
@@ -138,7 +141,7 @@ def test_cmd_track_not_found_returns_error(db_client: Prisma) -> None:
 
     with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
         mock_router.route(host="localhost").pass_through()
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
             return_value=httpx.Response(200, json=[])
         )
         args = argparse.Namespace(product_id="INVALID-XXXXXXXXXX", note="")
@@ -214,20 +217,19 @@ def test_cmd_product_with_unseen_product_id(db_client: Prisma) -> None:
     """_cmd_product auto-stubs the Product row even when ID was never search'd."""
     from pchome.cli import _cmd_product
 
-    button_payload = [
-        {
-            "Id": "UNSEEN-XXXXXXXXXX",
-            "ButtonType": "buy",
-            "SaleStatus": 1,
-            "Price": {"P": 5000, "M": 5500},
+    button_payload = {
+        "UNSEEN-XXXXXXXXXX-000": {
+            "Id": "UNSEEN-XXXXXXXXXX-000",
             "Qty": 3,
-            "isPreOrder24h": False,
+            "isPreOrder24h": 0,
+            "isArrival24h": 1,
+            "Price": {"P": 5000, "M": 5500},
         }
-    ]
+    }
 
     with respx.mock(assert_all_mocked=True, assert_all_called=False) as mock_router:
         mock_router.route(host="localhost").pass_through()
-        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button").mock(
+        mock_router.get("https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod").mock(
             return_value=httpx.Response(200, json=button_payload)
         )
 
@@ -248,7 +250,7 @@ def test_cmd_product_propagates_http_error(db_client: Prisma) -> None:
     """_cmd_product propagates httpx.HTTPStatusError so main() can emit http_error JSON."""
     from pchome.cli import _cmd_product
 
-    fake_request = httpx.Request("GET", "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button")
+    fake_request = httpx.Request("GET", "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod")
     fake_response = httpx.Response(500, request=fake_request)
 
     with patch(
