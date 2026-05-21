@@ -30,7 +30,7 @@ jobs:
       TEST_DATABASE_URL: postgresql://pchome:pchome_dev_password@localhost:5432/pchome_test?schema=public
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6.0.2
 
       - name: Create test database
         run: |
@@ -38,7 +38,7 @@ jobs:
             -c "CREATE DATABASE pchome_test;" \
             -c "GRANT ALL PRIVILEGES ON DATABASE pchome_test TO pchome;"
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
 
