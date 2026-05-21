@@ -6,21 +6,20 @@ import re
 from pchome.client import PChomeClient
 from pchome.models import ProductButton, ProductSpec
 
-_BUTTON_URL = "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button"
+_PROD_URL = "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod"
 _SPEC_URL = "https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/{product_id}"
-_BUTTON_FIELDS = "Id,ButtonType,SaleStatus,Price,Qty,isPreOrder24h"
 _SPEC_FIELDS = "Id,Name,isPreOrder24h"
 
 
 def get_button(client: PChomeClient, ids: list[str]) -> list[ProductButton]:
-    """Batch-fetch button/availability info for the given product IDs."""
-    response = client.get(
-        _BUTTON_URL,
-        params={"id": ",".join(ids), "fields": _BUTTON_FIELDS},
-    )
+    """Batch-fetch price/availability info for the given product IDs."""
+    response = client.get(_PROD_URL, params={"id": ",".join(ids)})
     response.raise_for_status()
-    items: list[dict[str, object]] = response.json()
-    return [ProductButton.model_validate(item) for item in items]
+    data = response.json()
+    if isinstance(data, list):  # empty list returned for all-invalid IDs
+        return []
+    items: dict[str, dict[str, object]] = data
+    return [ProductButton.model_validate(item) for item in items.values()]
 
 
 def get_spec(client: PChomeClient, product_id: str) -> ProductSpec:

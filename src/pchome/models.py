@@ -15,25 +15,33 @@ class ProductSummary(BaseModel):
 
 
 class ProductButton(BaseModel):
-    """Product button/availability info."""
+    """Product button/availability info from /ecshop/prodapi/v2/prod."""
 
     model_config = ConfigDict(populate_by_name=True)
 
     id: str = Field(alias="Id")
-    button_type: str = Field(alias="ButtonType")
-    sale_status: int = Field(alias="SaleStatus")
+    button_type: str = ""  # not present in current API; kept for DB compat
+    sale_status: int = 0  # derived from isArrival24h (1=ships in 24h, 0=unavailable)
     price: int = 0
     origin_price: int = 0
-    qty: int = Field(alias="Qty")
-    is_pre_order_24h: bool = Field(alias="isPreOrder24h")
+    qty: int = Field(alias="Qty", default=0)
+    is_pre_order_24h: bool = Field(alias="isPreOrder24h", default=False)
 
     @model_validator(mode="before")
     @classmethod
-    def extract_price(cls, data: object) -> object:
+    def _normalise(cls, data: object) -> object:
         if isinstance(data, dict):
+            data = dict(data)
+            # Strip variant suffix from Id ("DYAJ2X-1900J84C5-000" → "DYAJ2X-1900J84C5")
+            if isinstance(data.get("Id"), str):
+                raw_id: str = data["Id"]
+                if len(raw_id) > 4 and raw_id[-4] == "-" and raw_id[-3:].isdigit():
+                    data["Id"] = raw_id[:-4]
+            # Derive sale_status from isArrival24h when SaleStatus is absent
+            if "SaleStatus" not in data:
+                data["SaleStatus"] = int(bool(data.get("isArrival24h", 0)))
             raw_price = data.get("Price")
             if isinstance(raw_price, dict):
-                data = dict(data)
                 data["price"] = raw_price.get("P", 0)
                 data["origin_price"] = raw_price.get("M", 0)
         return data
