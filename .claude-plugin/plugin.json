@@ -9,6 +9,13 @@
   },
   "homepage": "https://github.com/loki/pchome-scraper",
   "keywords": ["pchome", "scraper", "price-tracking", "e-commerce", "taiwan"],
+  "skills": [
+    {
+      "name": "pchome-scraping",
+      "description": "PChome 24h product search, price tracking, and API reference",
+      "file": "skills/pchome-scraping/SKILL.md"
+    }
+  ],
   "commands": [
     {
       "name": "pchome-search",
