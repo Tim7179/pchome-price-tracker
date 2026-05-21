@@ -1,6 +1,15 @@
 # pchome-scraper
 
+![CI](https://github.com/Tim7179/pchome-price-tracker/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License](https://img.shields.io/badge/license-Apache%202.0-blue)
+
 PChome 24h 購物資料抓取與歷史價格追蹤工具。在 Claude Code 內透過 slash command 即時查詢、自動寫入 PostgreSQL。
+
+## Prerequisites
+
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) — Python 套件管理
+- [Docker](https://docs.docker.com/get-started/get-docker/) + Docker Compose — 執行 PostgreSQL 18
 
 ## Quick start
 
@@ -62,4 +71,4 @@ uv run pytest -v
 
 ## License
 
-MIT
+Apache 2.0 — see [LICENSE](LICENSE).

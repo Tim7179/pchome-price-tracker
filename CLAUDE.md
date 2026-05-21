@@ -1,3 +1,11 @@
+# Current focus
+
+MVP（Phase 1–4）已完成。目前在 **Phase Next 準備階段**：
+- 技術債：Spec API URL 待台灣 IP 驗證（見 `TODO.md`）
+- 下一個功能：排程抓取（`schedule` skill）或 Telegram 推播
+
+詳細待辦見 `TODO.md`。
+
 # Bash commands
 
 - `docker compose up -d` — 啟動 PostgreSQL 18（必須先有 `.env`）
@@ -10,6 +18,11 @@
 - `uv run prisma migrate dev --name <name>` — 建立 + 套用 migration
 - `uv run prisma generate` — 重新產生 Python client
 - `uv run prisma studio` — 開 DB GUI
+
+# Python 執行規則
+
+- **所有 Python 相關任務一律使用 `uv`**：`uv run`、`uv sync`、`uv add`、`uv pip` 等
+- 禁止直接呼叫 `python`、`pip`、`pytest`、`mypy`、`ruff`（不帶 `uv run` 前綴）
 
 # Code style
 

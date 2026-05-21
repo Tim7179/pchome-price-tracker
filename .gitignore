@@ -14,9 +14,6 @@ env/
 dist/
 build/
 
-# uv
-uv.lock
-
 # Environment
 .env
 .env.local
@@ -46,6 +43,9 @@ prisma-client-py/
 # Claude Code
 .claude/.cache/
 .claude/sessions/
+
+# Internal planning docs
+docs/superpowers/
 
 # Logs
 *.log

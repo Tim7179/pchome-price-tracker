@@ -39,40 +39,41 @@ Fields used by this plugin: `Id`, `cateId`, `name`, `price`.
 
 ---
 
-## Button API
+## Prod (Price/Availability) API
 
-**URL:** `https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod/button`  
+**URL:** `https://ecapi.pchome.com.tw/ecshop/prodapi/v2/prod`  
 **Method:** GET  
 **Auth:** none (public)
+
+> **Note:** `/prod/button` was decommissioned (returns HTTP 200 empty body). Use `/prod` instead.
 
 ### Parameters
 
 | Param | Type | Example | Notes |
 |-------|------|---------|-------|
 | `id` | string | `DYAJ2X-1900J84C5,DYAJ93-1900J84CH` | comma-separated, up to ~20 IDs |
-| `fields` | string | `Id,ButtonType,SaleStatus,Price,Qty,isPreOrder24h` | cherry-pick fields |
 
 ### Response Shape
 
 ```json
-[
-  {
-    "Id": "DYAJ2X-1900J84C5",
-    "ButtonType": "buy",
-    "SaleStatus": 1,
+{
+  "DYAJ2X-1900J84C5-000": {
+    "Id": "DYAJ2X-1900J84C5-000",
+    "Qty": 100,
+    "isPreOrder24h": 0,
+    "isArrival24h": 1,
     "Price": {
       "P": 29900,
       "M": 29900
-    },
-    "Qty": 100,
-    "isPreOrder24h": false
+    }
   }
-]
+}
 ```
 
+Response is a dict keyed by `{id}-000` (variant suffix). Strip `-000` to get the canonical product ID.  
 `Price.P` = sale price (元 int), `Price.M` = original price.  
-`SaleStatus` 1 = normal, 0 = unavailable.  
-`ButtonType`: `buy` | `SOLDOUT` | `PREORDER`.
+`isArrival24h` 1 = ships within 24h (available), 0 = unavailable.  
+`ButtonType` / `SaleStatus` are absent; `sale_status` is derived from `isArrival24h`.
 
 ---
 

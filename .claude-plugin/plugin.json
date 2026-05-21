@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "description": "PChome 24h shopping data scraper with PostgreSQL-backed price history tracking. Provides slash commands and a skill for searching products, querying current prices, tracking specific SKUs, and viewing historical price snapshots.",
   "author": {
-    "name": "loki",
-    "email": "loki@winlab.tw"
+    "name": "Tim7179",
+    "email": "me@timkuo.dev"
   },
-  "homepage": "https://github.com/loki/pchome-scraper",
+  "homepage": "https://github.com/Tim7179/pchome-price-tracker",
   "keywords": ["pchome", "scraper", "price-tracking", "e-commerce", "taiwan"],
   "skills": [
     {
